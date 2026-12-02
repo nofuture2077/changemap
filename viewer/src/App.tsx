@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { check } from '../../core/check.js';
-import { compare, trace } from '../../core/model.js';
+import { compare, topics as findTopics, trace } from '../../core/model.js';
 import { Compare } from './Compare';
 import { DocDetails, ElementDetails } from './Details';
-import { Graph } from './Graph';
-import { LAYER_LABEL, type Changemap, type CompareStatus, type Element, type Layer, type Loaded } from './types';
+import { Graph, type Grouping } from './Graph';
+import { LAYER_LABEL, type Changemap, type CompareStatus, type Element, type Layer, type Loaded, type Topics } from './types';
 
 type View = Layer | 'compare';
 const LAYERS: Layer[] = ['functional', 'technical', 'runtime'];
@@ -22,9 +22,10 @@ function load(name: string, text: string): Loaded {
 export function App() {
   const [files, setFiles] = useState<Loaded[]>([]);
   const [active, setActive] = useState(0);
-  const [view, setView] = useState<View>('functional');
+  const [view, setView] = useState<View>(() => (new URLSearchParams(location.search).get('view') as View) || 'functional');
   const [selected, setSelected] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [grouping, setGrouping] = useState<Grouping>(() => (new URLSearchParams(location.search).get('group') as Grouping) || 'topic');
 
   const add = useCallback((loaded: Loaded[]) => {
     setFiles((prev) => [...prev.filter((p) => !loaded.some((l) => l.name === p.name)), ...loaded]);
@@ -42,7 +43,9 @@ export function App() {
           .then((t) => load(u, t))
           .catch((e: Error) => ({ name: u, doc: null, problems: [e.message] })),
       ),
-    ).then(add);
+    )
+      .then(add)
+      .then(() => setSelected(new URLSearchParams(location.search).get('select')));
   }, [add]);
 
   const openFiles = async (list: FileList | null) => {
@@ -58,6 +61,7 @@ export function App() {
   const current = files[active];
   const doc = current?.doc ?? null;
   const status: Map<string, CompareStatus> | null = comparison && active === diff ? comparison.status : null;
+  const topics: Topics | null = useMemo(() => (doc ? findTopics(doc) : null), [doc]);
   const traced = useMemo(() => (doc && selected ? trace(doc, selected) : null), [doc, selected]);
   const byId = useMemo(() => new Map((doc?.elements ?? []).map((e) => [e.id, e])), [doc]);
   const selectedEl = selected ? byId.get(selected) : undefined;
@@ -122,6 +126,9 @@ export function App() {
           <p>
             One file shows a change on three levels. Load a <em>plan</em> and a <em>diff</em> of the same change to see what was built differently.
           </p>
+          <p>
+            <a href="?file=examples/givehub.plan.json&file=examples/givehub.diff.json">Open the example</a>: a plan and a diff of one made-up change.
+          </p>
         </main>
       )}
 
@@ -164,7 +171,7 @@ export function App() {
             ) : (
               <>
                 <div className="graph">
-                  <Graph doc={doc} layer={effectiveView} selected={selected} traced={traced} status={status} onSelect={setSelected} />
+                  <Graph doc={doc} layer={effectiveView} topics={topics!} grouping={grouping} onGrouping={setGrouping} selected={selected} traced={traced} status={status} onSelect={setSelected} />
                 </div>
                 <aside className="side">
                   {selectedEl ? <ElementDetails doc={doc} el={selectedEl} status={status?.get(selectedEl.id)} onJump={jump} /> : <DocDetails doc={doc} />}

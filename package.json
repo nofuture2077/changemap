@@ -8,12 +8,12 @@
   "bin": "bin/changemap.mjs",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && cp -R examples dist/examples",
     "typecheck": "tsc --noEmit",
     "vitest": "vitest run",
     "validate": "node bin/changemap.mjs validate",
     "open": "node bin/changemap.mjs open",
-    "test": "tsc --noEmit && vitest run && node bin/changemap.mjs validate examples/*.json && vite build"
+    "test": "tsc --noEmit && vitest run && node bin/changemap.mjs validate examples/*.json && vite build && cp -R examples dist/examples"
   },
   "dependencies": {
     "@xyflow/react": "^13.0.3",

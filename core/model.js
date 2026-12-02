@@ -2,6 +2,7 @@ export const LAYERS = ['functional', 'technical', 'runtime'];
 export const CHANGES = ['added', 'modified', 'removed', 'replaced'];
 
 const HOLDS = ['contains', 'runs', 'provides'];
+const CONTAINERS = ['service', 'app', 'process', 'pod', 'container'];
 
 /**
  * What one element is tied to across the levels:
@@ -88,4 +89,75 @@ export function compare(plan, diff) {
     }
   }
   return result;
+}
+
+/**
+ * Splits a change into topics, so connected parts can be shown apart from the rest.
+ * Changed features that are realized by a shared element form one topic. Every other element
+ * belongs to the topic it is closest to over links (both ways, on all levels). Elements that are
+ * equally close to several topics, or to none, are 'shared'.
+ * @returns {{ topics: Array<{id: string, name: string, features: string[]}>, of: Map<string, string> }}
+ *   of: element id → topic id or 'shared'
+ */
+export function topics(doc) {
+  const byId = new Map(doc.elements.map((e) => [e.id, e]));
+  const features = doc.elements.filter((e) => e.layer === 'functional' && e.change !== 'unchanged').map((e) => e.id);
+
+  // Features that share a realizing element are one topic
+  const root = new Map(features.map((f) => [f, f]));
+  const find = (f) => (root.get(f) === f ? f : find(root.get(f)));
+  const realizedBy = new Map();
+  for (const l of doc.links) {
+    if (l.kind !== 'realizedBy' || !root.has(l.from)) continue;
+    const other = realizedBy.get(l.to);
+    if (other) root.set(find(l.from), find(other));
+    else realizedBy.set(l.to, l.from);
+  }
+  const groups = new Map();
+  for (const f of features) groups.set(find(f), [...(groups.get(find(f)) ?? []), f]);
+  const list = [...groups.values()].map((fs, i) => ({ id: `topic-${i + 1}`, name: fs.map((f) => byId.get(f).name).join(' · '), features: fs }));
+
+  // Nearest topic, breadth first from all features at once. Links between two changed features
+  // are not followed: most features build on another one, and that would join their topics.
+  const neighbours = new Map(doc.elements.map((e) => [e.id, []]));
+  for (const l of doc.links) {
+    if (root.has(l.from) && root.has(l.to)) continue;
+    neighbours.get(l.from)?.push(l.to);
+    neighbours.get(l.to)?.push(l.from);
+  }
+  const owners = new Map();
+  for (const t of list) for (const f of t.features) owners.set(f, new Set([t.id]));
+  let frontier = [...owners.keys()];
+  while (frontier.length) {
+    const next = new Map();
+    for (const id of frontier) {
+      for (const n of neighbours.get(id)) {
+        if (owners.has(n)) continue;
+        if (!next.has(n)) next.set(n, new Set());
+        for (const t of owners.get(id)) next.get(n).add(t);
+      }
+    }
+    for (const [n, ts] of next) owners.set(n, ts);
+    frontier = [...next.keys()];
+  }
+
+  const of = new Map(doc.elements.map((e) => {
+    const ts = owners.get(e.id);
+    return [e.id, ts?.size === 1 ? [...ts][0] : 'shared'];
+  }));
+
+  // A service, app or process belongs to a topic only when all it holds does
+  const holds = new Map();
+  for (const l of doc.links) {
+    if (l.kind !== 'contains' && l.kind !== 'runs') continue;
+    if (!CONTAINERS.includes(byId.get(l.from)?.kind)) continue;
+    holds.set(l.from, [...(holds.get(l.from) ?? []), l.to]);
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    for (const [id, held] of holds) {
+      const ts = new Set(held.map((h) => of.get(h)));
+      of.set(id, ts.size === 1 ? [...ts][0] : 'shared');
+    }
+  }
+  return { topics: list, of };
 }

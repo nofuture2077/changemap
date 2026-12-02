@@ -58,3 +58,10 @@ export const LINK_WORDS: Record<LinkKind, [string, string]> = {
   runs: ['runs', 'runs in'],
   replacedBy: ['replaced by', 'replaces'],
 };
+
+/** Connected parts of a change (see topics() in core/model.js) */
+export interface Topics {
+  topics: Array<{ id: string; name: string; features: string[] }>;
+  /** element id → topic id, or 'shared' */
+  of: Map<string, string>;
+}

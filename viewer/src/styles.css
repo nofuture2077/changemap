@@ -669,3 +669,145 @@ h3 {
     grid-template-columns: 1fr;
   }
 }
+
+/* Grouping */
+.graph-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  font-size: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+
+.graph-tools span {
+  padding: 0 8px 0 6px;
+  color: var(--muted);
+}
+
+.graph-tools button {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  text-transform: capitalize;
+}
+
+.graph-tools button.on {
+  color: var(--panel);
+  background: var(--text);
+}
+
+.graph-tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tone-0 { --tone: #3b82f6; }
+.tone-1 { --tone: #d946ef; }
+.tone-2 { --tone: #14b8a6; }
+.tone-3 { --tone: #f59e0b; }
+.tone-4 { --tone: #8b5cf6; }
+.tone-5 { --tone: #ef4444; }
+.tone-shared { --tone: var(--unchanged); }
+
+.react-flow__node-group {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none !important;
+  cursor: default;
+}
+
+.group {
+  width: 100%;
+  height: 100%;
+  background: color-mix(in srgb, var(--tone) 6%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-radius: 14px;
+  transition: opacity 0.15s;
+}
+
+.group.tone-shared {
+  border-style: dashed;
+}
+
+.group.dim {
+  opacity: 0.35;
+}
+
+.group-head {
+  padding: 12px 18px 0;
+  text-align: left;
+}
+
+.group-label {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
+  color: color-mix(in srgb, var(--tone) 75%, var(--text));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.group-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Links between groups stay in the background until something is selected */
+.link.cross:not(.on-trace) .react-flow__edge-path {
+  stroke-dasharray: 4 5;
+  opacity: 0.45;
+}
+
+.link.on-trace .react-flow__edge-path {
+  stroke-width: 2.5;
+}
+
+.react-flow__node-group .react-flow__handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+}
+
+.group-link .react-flow__edge-path {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.group-link .react-flow__edge-text {
+  fill: var(--muted);
+}
+
+.group-link.dim {
+  opacity: 0.2;
+}
+
+.group-link .react-flow__edge-text {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.group-link .react-flow__edge-textbg {
+  fill: var(--panel);
+  stroke: var(--line);
+}
+
+.empty a {
+  color: var(--accent);
+  font-weight: 600;
+}

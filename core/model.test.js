@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { compare, summarize, trace } from './model.js';
+import { compare, summarize, topics, trace } from './model.js';
 
 const example = (name) => JSON.parse(readFileSync(new URL(`../examples/${name}`, import.meta.url), 'utf8'));
 const plan = example('givehub.plan.json');
@@ -57,5 +57,26 @@ describe('compare', () => {
     changed.elements.find((e) => e.id === 'f-goals-block').change = 'added';
     const r = compare(plan, changed);
     expect(r.differs.map((d) => [d.plan.change, d.diff.change])).toEqual([['modified', 'added']]);
+  });
+});
+
+describe('topics', () => {
+  it('splits a change into the parts that belong together', () => {
+    const { topics: list, of } = topics(diff);
+    // The four overlay blocks share their modules, so they are one topic
+    expect(list.map((t) => t.features)).toEqual([
+      ['f-connect'],
+      ['f-bp-alerts'],
+      ['f-donor-board', 'f-charity-block', 'f-donation-block', 'f-goals-block'],
+    ]);
+    const [connect, alerts, overlay] = list.map((t) => t.id);
+    expect(of.get('h-set')).toBe(connect);
+    expect(of.get('j-poller')).toBe(alerts);
+    expect(of.get('f-event-list')).toBe(alerts); // unchanged neighbour, joins its nearest topic
+    expect(of.get('m-donorboard')).toBe(overlay);
+    expect(of.get('a-overlay')).toBe(overlay); // holds only overlay parts
+    expect(of.get('m-givehub')).toBe('shared'); // as close to connecting as to alerts
+    expect(of.get('s-server')).toBe('shared'); // holds parts of several topics
+    expect(of.get('r-server')).toBe('shared');
   });
 });
