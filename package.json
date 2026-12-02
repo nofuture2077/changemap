@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && cp -R examples dist/examples",
+    "build:skill": "vite build --config vite.skill.config.ts && cp schema/changemap.schema.json skill/changemap/schema.json",
     "typecheck": "tsc --noEmit",
     "vitest": "vitest run",
     "validate": "node bin/changemap.mjs validate",

@@ -25,6 +25,8 @@ jobs:
       - run: yarn install --immutable
       # typecheck, unit tests, validation of the examples, build (with the examples in dist/examples)
       - run: yarn test
+      # the skill ships a bundled tool; it has to match the code
+      - run: yarn build:skill && git diff --exit-code skill/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

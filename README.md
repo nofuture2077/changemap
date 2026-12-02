@@ -13,9 +13,9 @@ schema/changemap.schema.json   the format (also what the LLM is told to produce)
 core/                          check (schema + rules), trace, summarize, compare plan vs. diff
 viewer/                        React Flow + ELK app: three level tabs, grouped by topic or repo, trace on click, plan vs. diff
 bin/changemap.mjs              validate <files> · open <files> (serves dist/ and opens the browser)
-skill/changemap/SKILL.md       Claude Code skill, linked into ~/.claude/skills/changemap
+skill/changemap/               Claude Code skill: SKILL.md, the schema, and scripts/changemap.mjs (check, link)
+skill-src/cli.js               source of scripts/changemap.mjs, bundled with ajv by yarn build:skill
 examples/                      a made-up change (GiveHub fundraisers in a streaming chat app) as plan and as diff
-maps/                          where the skill saves changemaps (not in git)
 ```
 
 ## Use
@@ -30,7 +30,17 @@ node bin/changemap.mjs validate examples/*.json
 node bin/changemap.mjs open examples/givehub.plan.json examples/givehub.diff.json
 ```
 
-In Claude Code, `/changemap` on a plan or a diff writes `maps/<project>/<slug>.<plan|diff>.json`, validates it and opens it.
+## Skill
+
+Copy or link `skill/changemap` into `~/.claude/skills/`. It needs only `node`, not this repo:
+
+```sh
+ln -s "$PWD/skill/changemap" ~/.claude/skills/changemap
+```
+
+In Claude Code, `/changemap` on a plan or a diff writes `~/.changemap/<project>/<slug>.<plan|diff>.json`, checks it and opens it in the online viewer. The changemaps travel inside the link after `#`, which the browser never sends to a server. The viewer's *Copy link* button makes the same kind of link from whatever is open.
+
+After changing `core/` or `schema/`, run `yarn build:skill`: CI fails when the bundled tool is out of date.
 
 `yarn dev` runs the viewer on http://localhost:5190, where you can drop files on it. `yarn test` runs typecheck, unit tests, the examples' validation and the build.
 

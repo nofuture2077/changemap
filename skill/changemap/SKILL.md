@@ -5,7 +5,7 @@ description: Describe one software change, either a plan before coding or a diff
 
 # changemap
 
-You write **one JSON file** that describes one change. A viewer (`~/Development/changemap`) draws it as three graphs. The format is `~/Development/changemap/schema/changemap.schema.json`: read it first.
+You write **one JSON file** that describes one change. The changemap viewer (https://nofuture2077.github.io/changemap/) draws it as three graphs. The format is `schema.json` in this skill's folder (the folder this file is in, usually `~/.claude/skills/changemap`): read it first.
 
 ## 1. What to describe
 
@@ -16,7 +16,7 @@ The user's words decide the source:
 
 `source.repos` lists the repo folder names. `source.ref` is the base commit or the range.
 
-If the user wants plan and diff compared and a plan changemap of the same change already exists in `~/Development/changemap/maps/`, read it first. Give an element in the diff **the same `layer`, `kind` and `name`** as in the plan when it is the same thing, because the viewer matches by these three. Never give two things the same name just to make them match: what was built differently has to show up as different.
+If the user wants plan and diff compared and a plan changemap of the same change already exists in `~/.changemap/<project>/`, read it first. Give an element in the diff **the same `layer`, `kind` and `name`** as in the plan when it is the same thing, because the viewer matches by these three. Never give two things the same name just to make them match: what was built differently has to show up as different.
 
 ## 2. Elements
 
@@ -75,10 +75,10 @@ Set `"change": "added"` on links the change creates and `"removed"` on ones it d
 
 ## 5. Save, validate, open
 
-If `node` or `yarn` is not found, prefix the commands with `PATH=/opt/homebrew/bin:$PATH`.
+`scripts/changemap.mjs` in this skill's folder checks and links changemaps. It needs only `node` (if `node` is not found, prefix the commands with `PATH=/opt/homebrew/bin:$PATH`).
 
-1. Write the file to `~/Development/changemap/maps/<project>/<slug>.<plan|diff>.json`. Use the same slug for the plan and the diff of one change.
-2. Run `node ~/Development/changemap/bin/changemap.mjs validate <file>` and fix every problem until it prints ✓.
-3. If `~/Development/changemap/dist/index.html` is missing, run `yarn build` in `~/Development/changemap`.
-4. Open the viewer with `node ~/Development/changemap/bin/changemap.mjs open <file> [<other file>]` (run it in the background; it prints the URL and opens the browser). Pass the plan and the diff together to compare them.
-5. Tell the user, in a few lines, the file path, the counts per level, and anything surprising (in a comparison: what was built but not planned, and what was planned but not built).
+1. Write the file to `~/.changemap/<project>/<slug>.<plan|diff>.json`, where `<project>` is the repo folder name (create the folders). Use the same slug for the plan and the diff of one change.
+2. Run `node <skill folder>/scripts/changemap.mjs check <file>` and fix every problem until it prints ✓.
+3. Run `node <skill folder>/scripts/changemap.mjs link --open <file> [<other file>]`. It opens the viewer in the browser and prints its link. Pass the plan and the diff together to compare them.
+   The files travel inside the link, after the `#`: the browser never sends that part to a server, and nothing is uploaded. Anyone who has the link can see the change, so treat it like the file itself.
+4. Tell the user, in a few lines, the file path, the counts per level, and anything surprising (in a comparison: what was built but not planned, and what was planned but not built). Say that the printed link can be shared, and what it carries.

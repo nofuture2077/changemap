@@ -4,6 +4,7 @@ import { compare, topics as findTopics, trace } from '../../core/model.js';
 import { Compare } from './Compare';
 import { DocDetails, ElementDetails } from './Details';
 import { Graph, type Grouping } from './Graph';
+import { linkTo, packedIn, unpack } from './share';
 import { LAYER_LABEL, type Changemap, type CompareStatus, type Element, type Layer, type Loaded, type Topics } from './types';
 
 type View = Layer | 'compare';
@@ -47,6 +48,36 @@ export function App() {
       .then(add)
       .then(() => setSelected(new URLSearchParams(location.search).get('select')));
   }, [add]);
+
+  // Changemaps in the URL after # replace what is open, also when the hash changes later
+  useEffect(() => {
+    const fromHash = async () => {
+      const packed = packedIn(location.hash);
+      if (packed.length === 0) return;
+      const loaded = await Promise.all(
+        packed.map((p, i) =>
+          unpack(p)
+            .then((t) => load(`link ${i + 1}`, t))
+            .catch(() => ({ name: `link ${i + 1}`, doc: null, problems: ['the link is cut off or damaged'] })),
+        ),
+      );
+      setFiles(loaded);
+      setActive(0);
+      setSelected(null);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  }, []);
+
+  const [copied, setCopied] = useState(false);
+  const copyLink = async () => {
+    const url = await linkTo(files.filter((f) => f.doc).map((f) => f.doc));
+    history.replaceState(null, '', url);
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
 
   const openFiles = async (list: FileList | null) => {
     if (!list?.length) return;
@@ -113,6 +144,11 @@ export function App() {
               </button>
             ))}
           </nav>
+        )}
+        {files.some((f) => f.doc) && (
+          <button className="share" onClick={copyLink} title="A link with the open changemaps inside it; nothing is uploaded">
+            {copied ? 'Link copied' : 'Copy link'}
+          </button>
         )}
         <label className="open">
           Open files…
