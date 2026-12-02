@@ -1,0 +1,34 @@
+{
+  "name": "changemap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shows one software change (plan or diff) on a functional, technical and runtime level",
+  "packageManager": "yarn@4.3.1",
+  "bin": "bin/changemap.mjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "vitest": "vitest run",
+    "validate": "node bin/changemap.mjs validate",
+    "open": "node bin/changemap.mjs open",
+    "test": "tsc --noEmit && vitest run && node bin/changemap.mjs validate examples/*.json && vite build"
+  },
+  "dependencies": {
+    "@xyflow/react": "^13.0.3",
+    "ajv": "^8.20.0",
+    "elkjs": "^0.12.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

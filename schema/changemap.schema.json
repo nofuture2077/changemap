@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changemap.local/changemap.schema.json",
+  "title": "Changemap v1",
+  "description": "One software change (a plan or an actual diff) on three levels, with the unchanged direct neighbours of the changed elements as context.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "title", "source", "elements", "links"],
+  "properties": {
+    "version": { "const": "changemap/v1" },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "description": "Two or three sentences: what the change does for users." },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "repos"],
+      "properties": {
+        "kind": { "enum": ["plan", "diff"], "description": "plan: described from a plan before coding. diff: described from the code that was written." },
+        "repos": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "ref": { "type": "string", "description": "Base commit or range, e.g. 5fdff28 or release...feature/x" }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/element" }
+    },
+    "links": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/link" }
+    },
+    "risks": { "type": "array", "items": { "type": "string" } },
+    "openQuestions": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "layer", "kind", "name", "change"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "layer": { "enum": ["functional", "technical", "runtime"] },
+        "kind": { "type": "string" },
+        "name": { "type": "string", "minLength": 1 },
+        "change": { "enum": ["added", "modified", "removed", "replaced", "unchanged"] },
+        "repo": { "type": "string" },
+        "note": { "type": "string", "description": "One line: what changes about this element. Required unless unchanged." },
+        "before": { "type": "string", "description": "Short snippet of the old shape (signature, columns, port, value)." },
+        "after": { "type": "string", "description": "Short snippet of the new shape." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "layer": { "const": "functional" } } },
+          "then": { "properties": { "kind": { "enum": ["feature"] } } }
+        },
+        {
+          "if": { "properties": { "layer": { "const": "technical" } } },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": ["service", "module", "app", "job", "library", "external", "http", "ws-message", "event", "table", "migration", "config"]
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "layer": { "const": "runtime" } } },
+          "then": { "properties": { "kind": { "enum": ["process", "pod", "container", "port", "volume"] } } }
+        },
+        {
+          "if": { "properties": { "change": { "not": { "const": "unchanged" } } } },
+          "then": { "required": ["note"] }
+        }
+      ]
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "kind"],
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "kind": { "enum": ["dependsOn", "realizedBy", "contains", "provides", "consumes", "stores", "runs", "replacedBy"] },
+        "change": { "enum": ["added", "removed", "unchanged"], "default": "unchanged" }
+      }
+    }
+  }
+}
